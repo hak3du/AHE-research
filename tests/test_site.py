@@ -54,12 +54,23 @@ class SiteContractTests(unittest.TestCase):
         self.assertEqual([], unsafe, f"External links missing noopener/noreferrer: {unsafe}")
 
     def test_infinite_stack_layout_and_project_panels_exist(self):
-        for marker in ("stack-list", "stack-card", "position:sticky", "perspective:", "ticker-track"):
+        for marker in ("stack-list", "stack-card", "position:sticky", "ticker-track"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
+    def test_hero_is_visual_only_and_uses_infinite_gallery(self):
+        hero = self.html.split('<section class="hero">', 1)[1].split("</section>", 1)[0]
+        self.assertIn('class="hero-gallery"', hero)
+        self.assertIn("gallery-column up", hero)
+        self.assertIn("gallery-column down", hero)
+        self.assertNotIn("<h1", hero)
+        self.assertNotIn("<p", hero)
+        self.assertNotIn("hero-copy", hero)
+        self.assertIn("@keyframes gallery-up", self.html)
+        self.assertIn("@keyframes gallery-down", self.html)
+
     def test_real_repository_media_is_used(self):
-        for asset in ("11.png", "12.png", "Analysis.mp3", "Sir.mp3"):
+        for asset in ("11.png", "12.png", "Analysis.mp3", "Sir.mp3", "premium-ui-results.png", "v3-tech-tab.png"):
             with self.subTest(asset=asset):
                 self.assertIn(asset, self.parser.media_sources)
 
