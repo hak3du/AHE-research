@@ -23,7 +23,7 @@ class SiteParser(HTMLParser):
             self.fragments.append(href[1:])
         if attrs.get("target") == "_blank":
             self.external_blank_links.append((href, attrs.get("rel", "")))
-        if tag in {"img", "source"} and attrs.get("src"):
+        if tag in {"img", "source", "audio", "video"} and attrs.get("src"):
             self.media_sources.append(attrs["src"])
 
 
@@ -84,6 +84,12 @@ class SiteContractTests(unittest.TestCase):
         ):
             with self.subTest(repository=marker):
                 self.assertIn(f"github.com/hak3du/{marker}", self.html)
+
+    def test_readme_matches_current_hero_and_media_sources(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for marker in ("wordless composition", "three vertical image columns", "Web-exposure-scanner", "quantum-security-investigations"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, readme)
 
     def test_ahe_scope_is_not_overstated(self):
         self.assertIn("experimental research", self.html.lower())
