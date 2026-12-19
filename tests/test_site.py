@@ -12,6 +12,7 @@ class SiteParser(HTMLParser):
         self.ids = []
         self.fragments = []
         self.external_blank_links = []
+        self.media_sources = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -22,6 +23,8 @@ class SiteParser(HTMLParser):
             self.fragments.append(href[1:])
         if attrs.get("target") == "_blank":
             self.external_blank_links.append((href, attrs.get("rel", "")))
+        if tag in {"img", "source", "audio", "video"} and attrs.get("src"):
+            self.media_sources.append(attrs["src"])
 
 
 class SiteContractTests(unittest.TestCase):
@@ -31,8 +34,8 @@ class SiteContractTests(unittest.TestCase):
         cls.parser = SiteParser()
         cls.parser.feed(cls.html)
 
-    def test_required_workspace_sections_exist(self):
-        required = {"top", "work", "library", "assurance", "api", "references", "projectGrid"}
+    def test_required_sections_exist(self):
+        required = {"top", "work", "method", "archive"}
         self.assertTrue(required.issubset(set(self.parser.ids)))
 
     def test_ids_are_unique(self):
@@ -50,42 +53,51 @@ class SiteContractTests(unittest.TestCase):
         ]
         self.assertEqual([], unsafe, f"External links missing noopener/noreferrer: {unsafe}")
 
-    def test_digital_architecture_workspace_is_present(self):
-        for marker in ("architecture-stage", "hero-image", "projectSearch", "api-layout", "project-row"):
-            with self.subTest(marker=marker):
-                self.assertIn(marker, self.html)
-        self.assertIn("Built with", self.html)
-        self.assertNotIn("glass-stage", self.html)
-        self.assertNotIn("float-card", self.html)
-
-    def test_featured_projects_and_repositories_are_present(self):
-        for marker in ("Adaptive Hashing Encryption", "Zero Trust Policy as Code",
-                       "Quantum Launchpad", "DLLScope", "BetterYouTube",
-                       "github.com/hak3du/AHE_SDK",
-                       "github.com/hak3du/zero-trust-policy-as-code",
-                       "github.com/hak3du/workspace"):
+    def test_infinite_stack_layout_and_project_panels_exist(self):
+        for marker in ("stack-list", "stack-card", "position:sticky", "ticker-track"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
-    def test_api_lab_is_explicitly_prototype_only(self):
-        self.assertIn("trycloudflare.com", self.html)
-        self.assertIn("temporary development tunnel", self.html.lower())
-        self.assertIn("synthetic data", self.html.lower())
-        self.assertIn('id="checkApiBtn"', self.html)
-        self.assertIn('id="apiBaseUrl"', self.html)
-        self.assertIn('fetch(base+"/health"', self.html)
-        self.assertIn('post("/encrypt"', self.html)
-        self.assertIn('post("/decrypt"', self.html)
+    def test_hero_is_visual_only_and_uses_infinite_gallery(self):
+        hero = self.html.split('<section class="hero">', 1)[1].split("</section>", 1)[0]
+        self.assertIn('class="hero-gallery"', hero)
+        self.assertIn("gallery-column up", hero)
+        self.assertIn("gallery-column down", hero)
+        self.assertNotIn("<h1", hero)
+        self.assertNotIn("<p", hero)
+        self.assertNotIn("hero-copy", hero)
+        self.assertIn("@keyframes gallery-up", self.html)
+        self.assertIn("@keyframes gallery-down", self.html)
 
-    def test_research_sources_are_present(self):
-        for marker in ("FIPS 203", "FIPS 204", "FIPS 205", "SP 800-227", "SP 800-38D", "RFC 5869"):
-            with self.subTest(reference=marker):
-                self.assertIn(marker, self.html)
+    def test_real_repository_media_is_used(self):
+        for asset in ("11.png", "12.png", "Analysis.mp3", "Sir.mp3", "premium-ui-results.png", "v3-tech-tab.png"):
+            with self.subTest(asset=asset):
+                self.assertIn(asset, self.parser.media_sources)
 
-    def test_unsupported_security_marketing_claims_are_absent(self):
-        for claim in ("military-grade", "100,000 ops/sec", "virtually unbreakable"):
-            with self.subTest(claim=claim):
-                self.assertNotIn(claim.lower(), self.html.lower())
+    def test_project_repositories_are_linked(self):
+        for marker in (
+            "RAG_security_workbench",
+            "Web-exposure-scanner",
+            "quantum-security-investigations",
+            "zero-trust-policy-as-code",
+            "AHE_SDK",
+        ):
+            with self.subTest(repository=marker):
+                self.assertIn(f"github.com/hak3du/{marker}", self.html)
+
+    def test_readme_matches_current_hero_and_media_sources(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for marker in ("wordless composition", "three vertical image columns", "Web-exposure-scanner", "quantum-security-investigations"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, readme)
+
+    def test_ahe_scope_is_not_overstated(self):
+        self.assertIn("experimental research", self.html.lower())
+        self.assertIn("not a validated cryptographic product", self.html.lower())
+
+    def test_responsive_and_reduced_motion_support(self):
+        self.assertIn("@media(max-width:600px)", self.html)
+        self.assertIn("prefers-reduced-motion:reduce", self.html)
 
 
 if __name__ == "__main__":
